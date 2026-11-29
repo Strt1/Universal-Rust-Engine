@@ -47,7 +47,7 @@ jobs:
         env:
           CARGO_APK_RELEASE_KEYSTORE: ${{ runner.temp }}/release.keystore
           CARGO_APK_RELEASE_KEYSTORE_PASSWORD: changeit
-        run: cargo apk2 build --locked --release --target aarch64-linux-android --lib
+        run: cargo apk2 build --release --target aarch64-linux-android --lib
 
       - name: Publish APK to GitHub Release
         env:
