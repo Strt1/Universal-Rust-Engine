@@ -38,6 +38,6 @@ pub fn app_main() -> Result<(), slint::PlatformError> {
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 pub fn android_main(app: slint::android::AndroidApp) -> Result<(), slint::PlatformError> {
-    slint::android::init(app)?;
+    slint::android::init(app).map_err(|error| error.to_string())?;
     app_main()
 }
