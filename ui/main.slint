@@ -1,0 +1,51 @@
+import { Button, LineEdit } from "std-widgets.slint";
+
+export component MainWindow inherits Window {
+    title: "Universal Rust Engine";
+    width: 380px;
+    height: 640px;
+    background: #101820;
+
+    in-out property <string> file-path;
+    in-out property <string> output: "Waiting for execution...";
+    callback trigger-path();
+
+    VerticalLayout {
+        padding: 20px;
+        spacing: 12px;
+
+        Text {
+            text: "Universal Rust Engine";
+            color: #ffffff;
+            font-size: 22px;
+        }
+
+        LineEdit {
+            placeholder-text: "Enter a file path";
+            text <=> root.file-path;
+        }
+
+        Button {
+            text: "Execute Trigger";
+            clicked => { root.trigger-path(); }
+        }
+
+        Rectangle {
+            background: #eeeeee;
+            border-radius: 6px;
+            height: 180px;
+
+            Text {
+                x: 10px;
+                y: 10px;
+                width: parent.width - 20px;
+                height: parent.height - 20px;
+                text: root.output;
+                color: #000000;
+                font-size: 14px;
+                wrap: word-wrap;
+                vertical-alignment: top;
+            }
+        }
+    }
+}
