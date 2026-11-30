@@ -24,9 +24,9 @@ jobs:
 
       - name: Install Android SDK and NDK
         run: |
-          sdkmanager "platforms;android-36" "ndk;27.2.12479018"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
 
       - name: Install cargo-apk2
         run: cargo install --locked cargo-apk2@1.5.0
@@ -49,12 +49,36 @@ jobs:
           CARGO_APK_RELEASE_KEYSTORE_PASSWORD: changeit
         run: cargo apk2 build --release --target aarch64-linux-android --lib
 
+      - name: Align and verify APK for 16 KB pages
+        id: align
+        run: |
+          apk_path="$(find target/release/apk -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$apk_path"
+
+          readelf="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          "$readelf" -lW target/aarch64-linux-android/release/libuniversal_rust_engine.so |
+            awk '$1 == "LOAD" { count++; if ($NF != "0x4000") { print "Unexpected LOAD alignment: " $NF; failed=1 } }
+                 END { if (count == 0 || failed) exit 1 }'
+
+          build_tools="$ANDROID_HOME/build-tools/36.0.0"
+          unsigned_apk="$RUNNER_TEMP/universal-rust-engine-aligned-unsigned.apk"
+          signed_apk="$RUNNER_TEMP/universal-rust-engine-aligned.apk"
+          "$build_tools/zipalign" -f -P 16 4 "$apk_path" "$unsigned_apk"
+          "$build_tools/zipalign" -c -P 16 4 "$unsigned_apk"
+          "$build_tools/apksigner" sign \
+            --ks "$RUNNER_TEMP/release.keystore" \
+            --ks-pass pass:changeit \
+            --key-pass pass:changeit \
+            --out "$signed_apk" \
+            "$unsigned_apk"
+          "$build_tools/apksigner" verify "$signed_apk"
+          "$build_tools/zipalign" -c -P 16 4 "$signed_apk"
+          echo "apk_path=$signed_apk" >> "$GITHUB_OUTPUT"
+
       - name: Publish APK to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk_path="$(find target/release/apk -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          test -n "$apk_path"
           gh release create "$GITHUB_REF_NAME" \
             --generate-notes \
-            "$apk_path#Universal-Rust-Engine-${GITHUB_REF_NAME}.apk"
+            "${{ steps.align.outputs.apk_path }}#Universal-Rust-Engine-${GITHUB_REF_NAME}.apk"
