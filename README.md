@@ -11,6 +11,5 @@ rustup target add aarch64-linux-android
 cargo apk2 build --release --target aarch64-linux-android --lib
 ```
 
-Tag a commit with `v*` to build a signed APK and publish it as a GitHub Release asset.
-The release workflow currently uses a temporary signing key, so installing a later
-release over an existing installation will require uninstalling the previous app first.
+Tag a commit with `v*` to build an APK and publish it as a GitHub Release asset.
+The published APK is unsigned and must be signed before Android can install it.
