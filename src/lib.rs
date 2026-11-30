@@ -24,6 +24,22 @@ pub fn app_main() -> Result<(), slint::PlatformError> {
                             Err(error) => format!("READ ERROR: {error} on [{path}]"),
                         }
                     }
+                    Err(error)
+                        if error.kind() == std::io::ErrorKind::PermissionDenied =>
+                    {
+                        #[cfg(target_os = "android")]
+                        {
+                            format!(
+                                "PERMISSION DENIED on [{path}]. Enable All files access for \
+                                 Universal Rust Engine in Android Settings, then try again. \
+                                 Android does not allow access to other apps' private files."
+                            )
+                        }
+                        #[cfg(not(target_os = "android"))]
+                        {
+                            format!("ACCESS ERROR: {error} on [{path}]")
+                        }
+                    }
                     Err(error) => format!("ACCESS ERROR: {error} on [{path}]"),
                 }
             };

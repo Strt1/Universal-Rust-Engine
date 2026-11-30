@@ -25,6 +25,13 @@ export component MainWindow inherits Window {
             text <=> root.file-path;
         }
 
+        Text {
+            text: "Android 11+: enable All files access in Settings before opening shared-storage files.";
+            color: #b8c5cc;
+            font-size: 13px;
+            wrap: word-wrap;
+        }
+
         Button {
             text: "Execute Trigger";
             clicked => { root.trigger-path(); }

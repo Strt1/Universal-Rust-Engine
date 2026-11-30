@@ -23,6 +23,9 @@ include_cplusplus_shared = true
 min_sdk_version = 26
 target_sdk_version = 36
 
+[[package.metadata.android.uses_permission]]
+name = "android.permission.MANAGE_EXTERNAL_STORAGE"
+
 [package.metadata.android.application]
 label = "Universal Rust Engine"
 
