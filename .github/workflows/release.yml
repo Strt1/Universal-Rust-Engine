@@ -24,9 +24,9 @@ jobs:
 
       - name: Install Android SDK and NDK
         run: |
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
 
       - name: Install cargo-apk2
         run: cargo install --locked cargo-apk2@1.5.0
@@ -66,6 +66,18 @@ jobs:
           aligned_apk="$RUNNER_TEMP/universal-rust-engine-unsigned-aligned.apk"
           mkdir -p "$staging_dir"
           unzip -q "$apk_path" -d "$staging_dir"
+
+          native_lib="$staging_dir/lib/arm64-v8a/libuniversal_rust_engine.so"
+          cxx_runtime="$staging_dir/lib/arm64-v8a/libc++_shared.so"
+          test -f "$cxx_runtime"
+          "$readelf" -d "$native_lib" |
+            grep -F 'Shared library: [libc++_shared.so]' >/dev/null
+          "$readelf" -Ws "$cxx_runtime" |
+            grep -F '_ZNSt6__ndk113__hash_memoryEPKvm' >/dev/null
+          "$readelf" -lW "$cxx_runtime" |
+            awk '$1 == "LOAD" { count++; if ($NF != "0x4000") { print "Unexpected libc++ LOAD alignment: " $NF; failed=1 } }
+                 END { if (count == 0 || failed) exit 1 }'
+
           find "$staging_dir/META-INF" -maxdepth 1 -type f \
             \( -iname '*.sf' -o -iname '*.rsa' -o -iname '*.dsa' -o -iname '*.ec' \) \
             -delete
